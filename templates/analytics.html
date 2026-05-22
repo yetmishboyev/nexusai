@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% block title %}Analitika — NexusAI{% endblock %}
+{% block page_title %}Analitika Markazi{% endblock %}
+{% block page_subtitle %}Chuqur bozor va moliyaviy tahlil{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="flex items-center gap-3 mb-6 flex-wrap">
+  <div class="flex items-center gap-1 bg-gray-800/60 border border-gray-700/50 rounded-xl p-1">
+    {% for p in ['7 kun', '30 kun', '90 kun', '1 yil'] %}
+    <button onclick="setPeriod(this, '{{ p }}')"
+      class="period-btn text-sm px-4 py-1.5 rounded-lg transition-all {% if loop.first %}active{% endif %}">{{ p }}</button>
+    {% endfor %}
+  </div>
+  <div class="ml-auto flex gap-2">
+    <button onclick="exportCSV()" class="text-sm text-gray-400 hover:text-white px-4 py-2 rounded-xl bg-gray-800/60 border border-gray-700/50 hover:border-gray-600 transition-all">
+      <i class="fas fa-download mr-1.5 text-xs"></i> Export
+    </button>
+    <button onclick="openAiAnalysis()" class="text-sm text-primary-400 px-4 py-2 rounded-xl bg-primary-500/10 border border-primary-500/20 hover:bg-primary-500/20 transition-all font-medium">
+      <i class="fas fa-robot mr-1.5 text-xs"></i> AI Tahlil
+    </button>
+  </div>
+</div>
+
+<!-- Top metrics -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  {% set metrics = [
+    ('Jami Savdo', '1.24B', '+22.3%', 'emerald', 'trending-up'),
+    ('O\'rtacha Chek', '485K', '+5.8%', 'primary', 'receipt'),
+    ('Qaytuvchi Mijozlar', '68%', '+3.2%', 'purple', 'users'),
+    ('Konversiya', '4.7%', '+0.8%', 'amber', 'funnel'),
+  ] %}
+  {% for label, value, change, color, icon in metrics %}
+  <div class="kpi-card group cursor-pointer hover:scale-[1.02] transition-transform">
+    <div class="flex items-start justify-between mb-4">
+      <div class="w-10 h-10 rounded-xl bg-{{ color }}-500/10 flex items-center justify-center">
+        <i class="fas fa-{{ icon }} text-{{ color }}-400"></i>
+      </div>
+      <span class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+        <i class="fas fa-arrow-up text-xs"></i> {{ change }}
+      </span>
+    </div>
+    <div class="text-2xl font-black text-white mb-1">{{ value }} <span class="text-xs text-gray-600 font-normal">so'm</span></div>
+    <div class="text-xs text-gray-500">{{ label }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Main charts -->
+<div class="grid lg:grid-cols-3 gap-6 mb-6">
+  <!-- Revenue Trend -->
+  <div class="lg:col-span-2 card">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="font-bold text-white">Savdo Tendensiyasi</h3>
+        <p class="text-xs text-gray-500 mt-0.5">Oylik daromad tahlili</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="toggleDataset(0, this)" class="ds-toggle active flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-all" data-active="1">
+          <span class="w-3 h-0.5 rounded bg-primary-400 inline-block"></span>Daromad
+        </button>
+        <button onclick="toggleDataset(1, this)" class="ds-toggle active flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-all" data-active="1">
+          <span class="w-3 h-0.5 rounded bg-gray-500 inline-block"></span>Xarajat
+        </button>
+      </div>
+    </div>
+    <canvas id="trendChart" height="200"></canvas>
+  </div>
+
+  <!-- Heatmap / Distribution -->
+  <div class="card">
+    <div class="mb-6">
+      <h3 class="font-bold text-white">Haftalik Faollik</h3>
+      <p class="text-xs text-gray-500 mt-0.5">Savdo saat bo'yicha</p>
+    </div>
+    <div id="heatmap" class="grid gap-1"></div>
+    <div class="mt-4 flex items-center gap-2 text-xs text-gray-600">
+      <span>Kam</span>
+      <div class="flex gap-1">
+        <div class="w-4 h-4 rounded bg-primary-900/30"></div>
+        <div class="w-4 h-4 rounded bg-primary-800/50"></div>
+        <div class="w-4 h-4 rounded bg-primary-600/60"></div>
+        <div class="w-4 h-4 rounded bg-primary-500/80"></div>
+        <div class="w-4 h-4 rounded bg-primary-400"></div>
+      </div>
+      <span>Ko'p</span>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom charts -->
+<div class="grid lg:grid-cols-2 gap-6">
+  <!-- Category -->
+  <div class="card">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="font-bold text-white">Kategoriya Tahlili</h3>
+        <p class="text-xs text-gray-500 mt-0.5">Soha bo'yicha savdo</p>
+      </div>
+    </div>
+    <canvas id="categoryChart" height="220"></canvas>
+  </div>
+
+  <!-- Growth table -->
+  <div class="card">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-bold text-white">O'sish Tahlili</h3>
+      <select onchange="updateGrowthTable(this.value)" class="text-xs bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-gray-400 focus:outline-none">
+        <option>Bu oy</option>
+        <option>O'tgan oy</option>
+        <option>Bu yil</option>
+      </select>
+    </div>
+    <div id="growthList" class="space-y-4"></div>
+
+    <!-- AI Insight box -->
+    <div class="mt-6 bg-primary-500/5 border border-primary-500/20 rounded-xl p-4">
+      <div class="flex items-center gap-2 mb-2">
+        <i class="fas fa-lightbulb text-primary-400 text-sm"></i>
+        <span class="text-xs font-semibold text-primary-400">AI Tavsiya</span>
+      </div>
+      <p class="text-xs text-gray-400 leading-relaxed">
+        Toshkent viloyati eng yuqori o'sish ko'rsatmoqda (+38%). Samarqand va Buxoro bozorlarida
+        kengayish imkoniyatlari mavjud. Keyingi oyda ushbu hududlarga marketing byudjetini 20% oshirishni tavsiya qilamiz.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- AI Analysis Modal -->
+<div id="aiAnalysisModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAiAnalysis()"></div>
+  <div class="relative card w-full max-w-lg shadow-2xl border border-primary-500/30">
+    <div class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-primary-500/20 flex items-center justify-center">
+          <i class="fas fa-robot text-primary-400"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-white">AI Strategik Tahlil</h3>
+          <p class="text-xs text-gray-500" id="aiModalPeriod">30 kun davr</p>
+        </div>
+      </div>
+      <button onclick="closeAiAnalysis()" class="w-8 h-8 rounded-lg bg-gray-700/50 hover:bg-gray-700 flex items-center justify-center text-gray-400 hover:text-white transition-all">
+        <i class="fas fa-times text-sm"></i>
+      </button>
+    </div>
+    <div id="aiAnalysisContent" class="min-h-[120px]"></div>
+  </div>
+</div>
+
+<script>
+const chartData = {{ chart | tojson }};
+const segmentData = {{ segments | tojson }};
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Trend chart
+const tCtx = document.getElementById('trendChart').getContext('2d');
+const trendChart = new Chart(tCtx, {
+  type: 'bar',
+  data: {
+    labels: chartData.months,
+    datasets: [
+      {
+        label: 'Daromad',
+        data: chartData.revenue,
+        backgroundColor: 'rgba(112,102,245,0.7)',
+        borderColor: '#7066f5',
+        borderWidth: 0,
+        borderRadius: 6,
+        borderSkipped: false,
+      },
+      {
+        label: 'Xarajat',
+        data: chartData.expenses,
+        backgroundColor: 'rgba(75,85,99,0.5)',
+        borderColor: '#4b5563',
+        borderWidth: 0,
+        borderRadius: 6,
+        borderSkipped: false,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1f2937', titleColor: '#f9fafb', bodyColor: '#9ca3af',
+        borderColor: '#374151', borderWidth: 1,
+        callbacks: { label: ctx => ` ${(ctx.raw/1_000_000).toFixed(1)}M so'm` }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#6b7280', font: { size: 11 } } },
+      y: { grid: { color: 'rgba(55,65,81,0.3)' }, ticks: { color: '#6b7280', font: { size: 11 },
+          callback: v => (v/1_000_000).toFixed(0) + 'M' } }
+    }
+  }
+});
+
+// Category chart
+const cCtx = document.getElementById('categoryChart').getContext('2d');
+new Chart(cCtx, {
+  type: 'radar',
+  data: {
+    labels: ['Savdo', 'Ishlab chiqarish', 'IT/Digital', 'Qishloq xo\'jaligi', 'Qurilish', 'Xizmatlar'],
+    datasets: [{
+      label: 'Bu oy',
+      data: [85, 60, 75, 45, 55, 70],
+      backgroundColor: 'rgba(112,102,245,0.15)',
+      borderColor: '#7066f5',
+      borderWidth: 2,
+      pointBackgroundColor: '#7066f5',
+      pointRadius: 4,
+    }, {
+      label: 'O\'tgan oy',
+      data: [70, 50, 60, 40, 45, 55],
+      backgroundColor: 'rgba(75,85,99,0.1)',
+      borderColor: '#4b5563',
+      borderWidth: 2,
+      borderDash: [4,4],
+      pointBackgroundColor: '#4b5563',
+      pointRadius: 3,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#9ca3af', boxWidth: 12, font: { size: 11 } } },
+      tooltip: { backgroundColor: '#1f2937', titleColor: '#f9fafb', bodyColor: '#9ca3af',
+        borderColor: '#374151', borderWidth: 1 } },
+    scales: {
+      r: {
+        grid: { color: 'rgba(55,65,81,0.4)' },
+        ticks: { display: false },
+        pointLabels: { color: '#9ca3af', font: { size: 11 } },
+        angleLines: { color: 'rgba(55,65,81,0.4)' }
+      }
+    }
+  }
+});
+
+// Heatmap
+const heatmap = document.getElementById('heatmap');
+const days = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
+const hours = Array.from({length: 8}, (_, i) => `${8 + i*2}:00`);
+heatmap.style.gridTemplateColumns = `30px repeat(8, 1fr)`;
+heatmap.insertAdjacentHTML('beforeend', `<div></div>${hours.map(h => `<div class="text-xs text-gray-600 text-center">${h}</div>`).join('')}`);
+days.forEach(day => {
+  heatmap.insertAdjacentHTML('beforeend', `<div class="text-xs text-gray-500 flex items-center">${day}</div>`);
+  hours.forEach(() => {
+    const v = Math.random();
+    const opacity = v < 0.2 ? '10' : v < 0.4 ? '25' : v < 0.6 ? '50' : v < 0.8 ? '75' : '100';
+    heatmap.insertAdjacentHTML('beforeend',
+      `<div class="h-5 rounded bg-primary-500/${opacity} hover:ring-1 hover:ring-primary-400 transition-all cursor-pointer m-0.5"></div>`);
+  });
+});
+
+// Period toggle — updates chart data
+let currentPeriod = "30 kun";
+const periodMultipliers = {"7 kun": 0.23, "30 kun": 1.0, "90 kun": 2.9, "1 yil": 11.8};
+
+function setPeriod(btn, period) {
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentPeriod = period;
+  const m = periodMultipliers[period] || 1;
+  trendChart.data.datasets[0].data = chartData.revenue.map(v => Math.round(v * m));
+  trendChart.data.datasets[1].data = chartData.expenses.map(v => Math.round(v * m));
+  trendChart.update('active');
+  showToast(period + " ma'lumotlari yangilandi", 'info');
+}
+
+// Dataset toggle
+function toggleDataset(idx, btn) {
+  const meta = trendChart.getDatasetMeta(idx);
+  meta.hidden = !meta.hidden;
+  btn.classList.toggle('active');
+  trendChart.update();
+}
+
+// Export CSV
+function exportCSV() {
+  showToast('CSV fayl yuklanmoqda...', 'success');
+  window.location.href = '/api/export';
+}
+
+// AI Analysis Modal
+async function openAiAnalysis() {
+  const modal = document.getElementById('aiAnalysisModal');
+  document.getElementById('aiModalPeriod').textContent = currentPeriod + ' davr';
+  modal.classList.remove('hidden');
+  document.getElementById('aiAnalysisContent').innerHTML = `
+    <div class="flex items-center gap-3 text-gray-400 py-6 justify-center">
+      <div class="flex gap-1">
+        <div class="w-2 h-2 rounded-full bg-primary-400 animate-bounce"></div>
+        <div class="w-2 h-2 rounded-full bg-primary-400 animate-bounce" style="animation-delay:.2s"></div>
+        <div class="w-2 h-2 rounded-full bg-primary-400 animate-bounce" style="animation-delay:.4s"></div>
+      </div>
+      <span class="text-sm">AI tahlil qilmoqda...</span>
+    </div>`;
+  const m = periodMultipliers[currentPeriod] || 1;
+  const totalSales = chartData.revenue.reduce((s, v) => s + Math.round(v * m), 0);
+  try {
+    const res = await fetch('/api/ai-analysis', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({period: currentPeriod, total_sales: totalSales})
+    });
+    const data = await res.json();
+    document.getElementById('aiAnalysisContent').innerHTML = `
+      <div class="space-y-4">
+        <div class="bg-primary-500/5 border border-primary-500/20 rounded-xl p-4">
+          <div class="flex items-center gap-2 mb-2">
+            <i class="fas fa-chart-line text-primary-400 text-sm"></i>
+            <span class="text-sm font-semibold text-primary-400">Strategik Tahlil</span>
+          </div>
+          <p class="text-sm text-gray-300 leading-relaxed">${data.tahlil}</p>
+        </div>
+        <div>
+          <h4 class="text-sm font-semibold text-white mb-3">Tavsiyalar</h4>
+          <div class="space-y-2">
+            ${(data.tavsiyalar||[]).map((t,i) => `
+              <div class="flex items-start gap-3 p-3 bg-emerald-500/5 border border-emerald-500/15 rounded-xl">
+                <div class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">${i+1}</div>
+                <span class="text-sm text-gray-300">${t}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div class="bg-gray-800/50 rounded-xl p-3 border border-gray-700/40 flex items-center gap-2">
+          <i class="fas fa-lightbulb text-amber-400 text-sm flex-shrink-0"></i>
+          <span class="text-xs text-gray-400">${data.xulosa || ''}</span>
+        </div>
+      </div>`;
+  } catch(err) {
+    document.getElementById('aiAnalysisContent').innerHTML = `<p class="text-red-400 text-sm py-4 text-center">Xato yuz berdi. Qayta urinib ko'ring.</p>`;
+  }
+}
+
+function closeAiAnalysis() {
+  document.getElementById('aiAnalysisModal').classList.add('hidden');
+}
+
+// Growth table data
+const growthSets = {
+  "Bu oy": [
+    {city:"Toshkent", pct:38, color:"emerald", revenue:52_000_000},
+    {city:"Samarqand", pct:24, color:"primary", revenue:33_000_000},
+    {city:"Buxoro", pct:18, color:"purple", revenue:24_000_000},
+    {city:"Namangan", pct:12, color:"amber", revenue:16_500_000},
+    {city:"Andijon", pct:8, color:"rose", revenue:11_000_000},
+  ],
+  "O'tgan oy": [
+    {city:"Toshkent", pct:32, color:"emerald", revenue:44_000_000},
+    {city:"Samarqand", pct:21, color:"primary", revenue:28_000_000},
+    {city:"Buxoro", pct:15, color:"purple", revenue:20_000_000},
+    {city:"Namangan", pct:14, color:"amber", revenue:19_000_000},
+    {city:"Andijon", pct:18, color:"rose", revenue:25_000_000},
+  ],
+  "Bu yil": [
+    {city:"Toshkent", pct:45, color:"emerald", revenue:580_000_000},
+    {city:"Samarqand", pct:28, color:"primary", revenue:360_000_000},
+    {city:"Buxoro", pct:22, color:"purple", revenue:280_000_000},
+    {city:"Namangan", pct:10, color:"amber", revenue:130_000_000},
+    {city:"Andijon", pct:15, color:"rose", revenue:190_000_000},
+  ],
+};
+
+function updateGrowthTable(period) {
+  const data = growthSets[period] || growthSets["Bu oy"];
+  document.getElementById('growthList').innerHTML = data.map(d => `
+    <div>
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-${d.color}-400"></div>
+          <span class="text-sm text-gray-300">${d.city}</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs text-gray-500">${(d.revenue/1_000_000).toFixed(0)}M so'm</span>
+          <span class="text-xs font-bold text-${d.color}-400">${d.pct}%</span>
+        </div>
+      </div>
+      <div class="h-1.5 bg-gray-800 rounded-full overflow-hidden">
+        <div class="h-full bg-gradient-to-r from-${d.color}-600 to-${d.color}-400 rounded-full transition-all duration-700" style="width:${d.pct}%"></div>
+      </div>
+    </div>`).join('');
+}
+
+// Init on load
+updateGrowthTable("Bu oy");
+</script>
+
+<style>
+.period-btn { color: #9ca3af; }
+.period-btn.active { background: rgba(112,102,245,0.15); color: #a78bfa; }
+.ds-toggle { background: rgba(55,65,81,0.3); border: 1px solid rgba(75,85,99,0.4); color: #9ca3af; }
+.ds-toggle.active { background: rgba(112,102,245,0.1); border-color: rgba(112,102,245,0.3); color: #a78bfa; }
+</style>
+{% endblock %}

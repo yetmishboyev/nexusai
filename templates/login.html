@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kirish — NexusAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { inter: ['Inter', 'sans-serif'] },
+          colors: {
+            primary: { 400:'#8f8cfc', 500:'#7066f5', 600:'#5d4aeb' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-950 text-gray-100 font-inter antialiased min-h-screen flex items-center justify-center">
+
+  <!-- Background blobs -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <div class="relative z-10 w-full max-w-sm px-4">
+
+    <!-- Card -->
+    <div class="bg-gray-900/90 border border-gray-700/50 rounded-3xl shadow-2xl shadow-black/40 overflow-hidden backdrop-blur-xl">
+
+      <!-- Top brand strip -->
+      <div class="px-8 pt-8 pb-6 text-center border-b border-gray-800/60">
+        <a href="/" class="inline-flex items-center gap-2.5 mb-6">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center shadow-lg shadow-primary-500/30">
+            <i class="fas fa-brain text-white text-sm"></i>
+          </div>
+          <span class="text-lg font-bold text-white tracking-tight">NexusAI</span>
+        </a>
+
+        <!-- Google logo area -->
+        <div class="flex items-center justify-center gap-2 mb-2">
+          <svg width="22" height="22" viewBox="0 0 18 18">
+            <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/>
+            <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
+            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+          </svg>
+          <h1 class="text-lg font-semibold text-white">Google orqali kirish</h1>
+        </div>
+        <p class="text-sm text-gray-500">Gmail manzilingizni kiriting</p>
+      </div>
+
+      <!-- Form -->
+      <div class="px-8 py-7">
+        <form method="POST" action="/login" id="loginForm">
+
+          {% if error %}
+          <div class="flex items-center gap-2.5 bg-rose-500/10 border border-rose-500/20 rounded-xl px-4 py-3 mb-5">
+            <i class="fas fa-circle-exclamation text-rose-400 text-sm flex-shrink-0"></i>
+            <span class="text-sm text-rose-300">{{ error }}</span>
+          </div>
+          {% endif %}
+
+          <!-- Email field -->
+          <div class="mb-5">
+            <label class="block text-xs font-medium text-gray-400 mb-2">Gmail manzil</label>
+            <div class="relative">
+              <div class="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                <svg width="16" height="16" viewBox="0 0 18 18" class="opacity-70">
+                  <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+                  <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/>
+                  <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
+                  <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+                </svg>
+              </div>
+              <input
+                type="email"
+                name="email"
+                id="emailInput"
+                placeholder="yourname@gmail.com"
+                autofocus
+                required
+                class="w-full bg-gray-800/60 border border-gray-700/50 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-primary-500/60 focus:bg-gray-800 transition-all"
+                style="color-scheme:dark"
+              />
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <button type="submit" id="submitBtn"
+            class="w-full relative overflow-hidden group py-3.5 rounded-xl font-semibold text-sm text-white transition-all"
+            style="background:linear-gradient(135deg,#7066f5 0%,#a855f7 100%);box-shadow:0 0 24px rgba(112,102,245,.3)">
+            <span class="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl"></span>
+            <span class="relative flex items-center justify-center gap-2" id="btnContent">
+              <svg width="16" height="16" viewBox="0 0 18 18">
+                <path fill="rgba(255,255,255,0.9)" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+                <path fill="rgba(255,255,255,0.9)" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/>
+                <path fill="rgba(255,255,255,0.9)" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
+                <path fill="rgba(255,255,255,0.9)" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+              </svg>
+              Google orqali kirish
+            </span>
+          </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-3 my-5">
+          <div class="flex-1 h-px bg-gray-700/60"></div>
+          <span class="text-xs text-gray-600">yoki</span>
+          <div class="flex-1 h-px bg-gray-700/60"></div>
+        </div>
+
+        <!-- Back to home -->
+        <a href="/" class="flex items-center justify-center gap-2 text-sm text-gray-500 hover:text-gray-300 transition-colors">
+          <i class="fas fa-arrow-left text-xs"></i> Bosh sahifaga qaytish
+        </a>
+      </div>
+
+      <!-- Footer note -->
+      <div class="px-8 pb-6 text-center">
+        <p class="text-xs text-gray-700 leading-relaxed">
+          Kirish orqali siz NexusAI
+          <a href="#" class="text-gray-600 hover:text-gray-400 underline">Foydalanish shartlari</a> va
+          <a href="#" class="text-gray-600 hover:text-gray-400 underline">Maxfiylik siyosati</a>ga rozilik bildirasiz.
+        </p>
+      </div>
+    </div>
+
+    <!-- Security note -->
+    <div class="flex items-center justify-center gap-2 mt-4 text-xs text-gray-700">
+      <i class="fas fa-shield-halved text-gray-600"></i>
+      <span>Ma'lumotlaringiz xavfsiz saqlanadi</span>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function() {
+      const btn = document.getElementById('submitBtn');
+      const content = document.getElementById('btnContent');
+      btn.disabled = true;
+      btn.style.opacity = '0.75';
+      content.innerHTML = '<i class="fas fa-spinner fa-spin text-sm"></i> Kirilmoqda...';
+    });
+  </script>
+</body>
+</html>

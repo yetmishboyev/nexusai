@@ -1,0 +1,32 @@
+# Environment variables (API keys - never commit!)
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Flask session files
+flask_session/
+
+# Distribution
+dist/
+build/
+*.egg-info/

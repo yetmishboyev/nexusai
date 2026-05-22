@@ -1,0 +1,621 @@
+{% extends "base.html" %}
+{% block title %}AI Prognoz — NexusAI{% endblock %}
+{% block page_title %}AI Moliyaviy Prognoz{% endblock %}
+{% block page_subtitle %}Biznesingiz kelajagini AI bilan bashorat qiling{% endblock %}
+
+{% block content %}
+
+<!-- Info strip -->
+<div class="flex items-center gap-3 mb-6 p-4 rounded-2xl bg-gradient-to-r from-primary-500/10 to-purple-500/5 border border-primary-500/20">
+  <div class="w-8 h-8 rounded-lg bg-primary-500/20 flex items-center justify-center flex-shrink-0">
+    <i class="fas fa-circle-info text-primary-400 text-sm"></i>
+  </div>
+  <p class="text-sm text-gray-400 flex-1">Biznesingiz ma'lumotlarini kiriting — AI 2–5 soniyada moliyaviy prognoz va strategik tavsiyalar tayyorlab beradi.</p>
+  <div class="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20 flex-shrink-0">
+    <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></div>
+    94.2% aniqlik
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-5 gap-6">
+
+  <!-- ── Form Panel ─────────────────────────────────────────────────── -->
+  <div class="lg:col-span-2 space-y-5">
+
+    <!-- Business type card picker -->
+    <div class="card">
+      <h3 class="text-sm font-semibold text-white mb-4 flex items-center gap-2">
+        <i class="fas fa-briefcase text-primary-400 text-xs"></i> Biznes turi
+      </h3>
+      <div class="grid grid-cols-3 gap-2">
+        {% set btypes = [
+          ('chakana savdo',         'store',          'Chakana savdo', 'primary'),
+          ('IT kompaniya',          'laptop-code',    'IT / Software', 'cyan'),
+          ('restoran va kafe',      'utensils',       'Restoran',      'amber'),
+          ("ta'lim markazi",        'graduation-cap', "Ta'lim",        'purple'),
+          ("qishloq xo'jaligi",     'seedling',       "Qishloq xo'j.",'emerald'),
+          ('qurilish kompaniyasi',  'helmet-safety',  'Qurilish',      'rose'),
+        ] %}
+        {% for val, icon, label, color in btypes %}
+        <button type="button" onclick="selectBizType(this,'{{ val }}')"
+          class="biz-btn group flex flex-col items-center gap-1.5 p-3 rounded-xl border transition-all
+                 {% if loop.first %}border-primary-500/50 bg-primary-500/10{% else %}border-gray-700/50 bg-gray-800/40 hover:bg-gray-800 hover:border-gray-600/60{% endif %}"
+          data-value="{{ val }}">
+          <div class="w-8 h-8 rounded-lg bg-{{ color }}-500/10 group-hover:bg-{{ color }}-500/20 flex items-center justify-center transition-colors">
+            <i class="fas fa-{{ icon }} text-{{ color }}-400 text-sm"></i>
+          </div>
+          <span class="text-xs text-gray-400 group-hover:text-white text-center leading-tight transition-colors">{{ label }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <input type="hidden" id="selectedBizType" value="chakana savdo">
+    </div>
+
+    <!-- Revenue + Employees + Region -->
+    <div class="card space-y-5">
+      <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+        <i class="fas fa-coins text-amber-400 text-xs"></i> Moliyaviy ko'rsatkichlar
+      </h3>
+
+      <!-- Revenue -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs font-medium text-gray-400">Oylik daromad (so'm)</label>
+          <div class="flex items-center gap-1 bg-primary-500/10 border border-primary-500/20 rounded-lg px-2.5 py-1">
+            <span class="text-sm font-bold text-primary-300" id="revenueDisplay">50M</span>
+          </div>
+        </div>
+        <input type="number" id="revenue" name="current_revenue" min="1000000" max="99999999999"
+          value="50000000" oninput="updateRevenueDisplay(this.value)"
+          class="form-input mb-3" placeholder="50 000 000" />
+        <input type="range" id="revenueSlider" min="5000000" max="5000000000" step="5000000"
+          value="50000000" oninput="syncSlider(this.value)" class="revenue-slider w-full cursor-pointer" />
+        <div class="flex justify-between text-xs text-gray-600 mt-1.5">
+          <span>5M</span><span>100M</span><span>500M</span><span>1B</span><span>5B</span>
+        </div>
+      </div>
+
+      <!-- Employees + Region -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-medium text-gray-400 block mb-2">Xodimlar soni</label>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="changeEmp(-1)"
+              class="w-9 h-9 rounded-lg bg-gray-700/60 hover:bg-gray-700 border border-gray-600/50 flex items-center justify-center text-gray-300 hover:text-white transition-all flex-shrink-0">
+              <i class="fas fa-minus text-xs"></i>
+            </button>
+            <input type="number" id="empInput" name="employees" min="1" max="10000" value="10"
+              class="flex-1 text-center bg-gray-800/60 border border-gray-700/50 rounded-lg py-2 text-sm text-white focus:outline-none focus:border-primary-500/50 min-w-0" />
+            <button type="button" onclick="changeEmp(1)"
+              class="w-9 h-9 rounded-lg bg-gray-700/60 hover:bg-gray-700 border border-gray-600/50 flex items-center justify-center text-gray-300 hover:text-white transition-all flex-shrink-0">
+              <i class="fas fa-plus text-xs"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-gray-400 block mb-2">Viloyat</label>
+          <select name="region" class="form-select text-xs">
+            <option>Toshkent</option><option>Samarqand</option><option>Buxoro</option>
+            <option>Namangan</option><option>Andijon</option><option>Farg'ona</option>
+            <option>Qashqadaryo</option><option>Surxondaryo</option><option>Xorazm</option>
+            <option>Navoiy</option><option>Jizzax</option><option>Sirdaryo</option>
+            <option>Qoraqalpog'iston</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Experience pills -->
+      <div>
+        <label class="text-xs font-medium text-gray-400 block mb-2">Tajriba</label>
+        <div class="flex gap-2">
+          {% for yr in ['<1 yil', '1–3 yil', '3–5 yil', '5+ yil'] %}
+          <button type="button" onclick="selectExp(this)"
+            class="exp-btn flex-1 text-xs py-2 rounded-lg border transition-all {% if loop.first %}active{% endif %}">{{ yr }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit button -->
+    <form id="forecastForm">
+      <button type="submit" id="forecastBtn"
+        class="w-full relative overflow-hidden group py-4 rounded-2xl font-bold text-base flex items-center justify-center gap-3 text-white transition-all"
+        style="background:linear-gradient(135deg,#7066f5 0%,#a855f7 55%,#ec4899 100%);box-shadow:0 0 30px rgba(112,102,245,.35)">
+        <span class="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl"></span>
+        <div class="relative flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0">
+            <i class="fas fa-brain text-white"></i>
+          </div>
+          <span id="btnText">AI Prognoz Olish</span>
+        </div>
+      </button>
+    </form>
+
+    <!-- Trust badges -->
+    <div class="grid grid-cols-3 gap-2">
+      {% for icon, color, label in [('shield-halved','emerald','Xavfsiz'),('bolt','amber','2–5 soniya'),('chart-line','primary','94% aniq')] %}
+      <div class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-gray-800/40 border border-gray-700/40">
+        <i class="fas fa-{{ icon }} text-{{ color }}-400 text-sm"></i>
+        <span class="text-xs text-gray-500">{{ label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ── Results Panel ───────────────────────────────────────────────── -->
+  <div class="lg:col-span-3">
+
+    <!-- Placeholder -->
+    <div id="placeholder" class="relative overflow-hidden rounded-2xl border border-gray-700/40 bg-gray-900/60 flex flex-col items-center justify-center text-center py-20 min-h-[560px]">
+      <div class="absolute inset-0 pointer-events-none overflow-hidden">
+        <div class="ph-ring" style="width:320px;height:320px;animation-delay:0s"></div>
+        <div class="ph-ring" style="width:220px;height:220px;animation-delay:.9s"></div>
+        <div class="ph-ring" style="width:130px;height:130px;animation-delay:1.8s"></div>
+      </div>
+      <div class="relative">
+        <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary-500/20 to-purple-600/20 border border-primary-500/20 flex items-center justify-center mx-auto mb-6 shadow-xl shadow-primary-500/10">
+          <i class="fas fa-wand-magic-sparkles text-primary-400 text-3xl"></i>
+        </div>
+        <h3 class="text-xl font-bold text-white mb-3">Prognoz kutilmoqda</h3>
+        <p class="text-gray-500 text-sm max-w-xs leading-relaxed mx-auto mb-8">
+          Chap tomonda biznes ma'lumotlarini kiriting va tugmani bosing — AI 2–5 soniyada batafsil prognoz tayyorlaydi.
+        </p>
+        <div class="flex items-center justify-center gap-5 text-xs text-gray-600 flex-wrap">
+          <span class="flex items-center gap-1.5"><i class="fas fa-check-circle text-emerald-600"></i> 6 oylik prognoz</span>
+          <span class="flex items-center gap-1.5"><i class="fas fa-check-circle text-emerald-600"></i> 12 oylik prognoz</span>
+          <span class="flex items-center gap-1.5"><i class="fas fa-check-circle text-emerald-600"></i> Risk tahlili</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading skeleton -->
+    <div id="loadingSkeleton" class="hidden space-y-4">
+      <div class="card"><div class="flex items-center gap-4">
+        <div class="skeleton w-20 h-20 rounded-2xl flex-shrink-0"></div>
+        <div class="flex-1 space-y-2">
+          <div class="skeleton h-5 w-48 rounded"></div>
+          <div class="skeleton h-3 w-full rounded"></div>
+          <div class="skeleton h-3 w-3/4 rounded"></div>
+        </div>
+      </div></div>
+      <div class="grid grid-cols-3 gap-4">
+        <div class="skeleton h-24 rounded-2xl"></div>
+        <div class="skeleton h-24 rounded-2xl"></div>
+        <div class="skeleton h-24 rounded-2xl"></div>
+      </div>
+      <div class="skeleton h-52 rounded-2xl"></div>
+      <div class="skeleton h-40 rounded-2xl"></div>
+    </div>
+
+    <!-- Results -->
+    <div id="results" class="hidden space-y-5">
+
+      <!-- Score + summary header -->
+      <div class="relative overflow-hidden rounded-2xl border border-primary-500/20 p-5"
+        style="background:linear-gradient(135deg,rgba(112,102,245,.08) 0%,rgba(168,85,247,.04) 60%,rgba(17,24,39,.95) 100%)">
+        <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full blur-3xl bg-primary-500/10 pointer-events-none"></div>
+        <div class="relative flex items-center gap-5">
+          <!-- Score ring -->
+          <div class="relative flex-shrink-0">
+            <svg width="88" height="88" style="transform:rotate(-90deg)">
+              <circle cx="44" cy="44" r="36" fill="none" stroke="rgba(112,102,245,.15)" stroke-width="7"/>
+              <circle id="scoreRing" cx="44" cy="44" r="36" fill="none" stroke="url(#sg)" stroke-width="7"
+                stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226"
+                style="transition:stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1)"/>
+              <defs><linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#7066f5"/>
+                <stop offset="100%" stop-color="#a855f7"/>
+              </linearGradient></defs>
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center">
+              <span class="text-2xl font-black text-white" id="ratingBadge">—</span>
+            </div>
+          </div>
+          <!-- Text -->
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+              <h3 class="text-lg font-black text-white">Biznes Baholash</h3>
+              <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/20 font-semibold">AI tahlil</span>
+            </div>
+            <p class="text-xs text-gray-500 mb-1.5" id="resultMeta"></p>
+            <p class="text-sm text-gray-300 leading-relaxed" id="investTip"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Forecast number cards -->
+      <div class="grid grid-cols-3 gap-4">
+        <div class="card text-center hover:border-gray-600/50 transition-colors">
+          <div class="text-xs text-gray-600 mb-2 uppercase tracking-widest font-medium">Hozirgi</div>
+          <div class="text-xl font-black text-white mb-1" id="currentRevDisplay">—</div>
+          <div class="text-xs text-gray-600">so'm / oy</div>
+        </div>
+        <div class="relative overflow-hidden card text-center border-primary-500/30 hover:border-primary-500/50 transition-colors">
+          <div class="absolute inset-0 bg-gradient-to-b from-primary-500/6 to-transparent pointer-events-none"></div>
+          <div class="relative">
+            <div class="text-xs text-primary-400 mb-2 uppercase tracking-widest font-semibold">6 Oydan</div>
+            <div class="text-xl font-black text-primary-300 mb-1" id="forecast6">—</div>
+            <div class="text-xs text-gray-600 mb-2.5">so'm / oy</div>
+            <div class="text-xs font-bold text-emerald-400 bg-emerald-500/10 rounded-full px-2.5 py-1 inline-flex items-center gap-1" id="growth6Badge">
+              <i class="fas fa-arrow-trend-up text-xs"></i> —
+            </div>
+          </div>
+        </div>
+        <div class="relative overflow-hidden card text-center border-purple-500/30 hover:border-purple-500/50 transition-colors">
+          <div class="absolute inset-0 bg-gradient-to-b from-purple-500/6 to-transparent pointer-events-none"></div>
+          <div class="relative">
+            <div class="text-xs text-purple-400 mb-2 uppercase tracking-widest font-semibold">12 Oydan</div>
+            <div class="text-xl font-black text-purple-300 mb-1" id="forecast12">—</div>
+            <div class="text-xs text-gray-600 mb-2.5">so'm / oy</div>
+            <div class="text-xs font-bold text-purple-400 bg-purple-500/10 rounded-full px-2.5 py-1 inline-flex items-center gap-1" id="growth12Badge">
+              <i class="fas fa-arrow-trend-up text-xs"></i> —
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h3 class="font-bold text-white">O'sish Grafigi</h3>
+            <p class="text-xs text-gray-500 mt-0.5">12 oylik moliyaviy prognoz</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs text-gray-500">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-primary-400 rounded inline-block"></span>Prognoz</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-primary-500 border-2 border-white inline-block"></span>Milestone</span>
+          </div>
+        </div>
+        <canvas id="forecastChart" height="155"></canvas>
+      </div>
+
+      <!-- Tabs -->
+      <div class="card p-0 overflow-hidden">
+        <div class="flex border-b border-gray-700/60">
+          <button onclick="switchTab('recs')" id="tab-recs"
+            class="result-tab active flex-1 py-3.5 text-sm font-semibold flex items-center justify-center gap-2 transition-all">
+            <i class="fas fa-lightbulb text-xs"></i> Tavsiyalar
+          </button>
+          <button onclick="switchTab('risks')" id="tab-risks"
+            class="result-tab flex-1 py-3.5 text-sm font-semibold flex items-center justify-center gap-2 transition-all">
+            <i class="fas fa-triangle-exclamation text-xs"></i> Xavflar
+          </button>
+          <button onclick="switchTab('opps')" id="tab-opps"
+            class="result-tab flex-1 py-3.5 text-sm font-semibold flex items-center justify-center gap-2 transition-all">
+            <i class="fas fa-star text-xs"></i> Imkoniyatlar
+          </button>
+        </div>
+        <div class="p-5">
+          <div id="panel-recs" class="result-panel space-y-2"></div>
+          <div id="panel-risks" class="result-panel hidden space-y-2"></div>
+          <div id="panel-opps" class="result-panel hidden space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex gap-3">
+        <button onclick="window.print()"
+          class="flex-1 btn-secondary py-3 rounded-xl text-sm font-semibold">
+          <i class="fas fa-print mr-2 text-xs"></i> Chop etish
+        </button>
+        <button onclick="resetForecast()"
+          class="flex-1 btn-secondary py-3 rounded-xl text-sm font-semibold">
+          <i class="fas fa-rotate-left mr-2 text-xs"></i> Qayta hisoblash
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let forecastChartInst = null;
+let selectedBizType = 'chakana savdo';
+
+// ── Business type picker ───────────────────────────────────────────
+function selectBizType(btn, val) {
+  document.querySelectorAll('.biz-btn').forEach(b => {
+    b.classList.remove('border-primary-500/50','bg-primary-500/10');
+    b.classList.add('border-gray-700/50','bg-gray-800/40');
+  });
+  btn.classList.add('border-primary-500/50','bg-primary-500/10');
+  btn.classList.remove('border-gray-700/50','bg-gray-800/40');
+  selectedBizType = val;
+  document.getElementById('selectedBizType').value = val;
+}
+
+// ── Revenue ────────────────────────────────────────────────────────
+function formatMoney(n) {
+  if (n >= 1_000_000_000) return (n/1_000_000_000).toFixed(1) + 'B';
+  if (n >= 1_000_000)     return (n/1_000_000).toFixed(0) + 'M';
+  return n.toLocaleString();
+}
+
+function updateRevenueDisplay(val) {
+  const v = parseInt(val) || 0;
+  document.getElementById('revenueDisplay').textContent = formatMoney(v);
+  document.getElementById('revenueSlider').value = v;
+  updateSliderFill(v);
+}
+
+function syncSlider(val) {
+  document.getElementById('revenue').value = val;
+  updateRevenueDisplay(val);
+}
+
+function updateSliderFill(val) {
+  const s = document.getElementById('revenueSlider');
+  const pct = ((parseInt(val) - parseInt(s.min)) / (parseInt(s.max) - parseInt(s.min))) * 100;
+  s.style.setProperty('--fill', Math.max(0, Math.min(100, pct)) + '%');
+}
+
+// ── Employee stepper ───────────────────────────────────────────────
+function changeEmp(delta) {
+  const inp = document.getElementById('empInput');
+  inp.value = Math.max(1, (parseInt(inp.value) || 1) + delta);
+}
+
+// ── Experience ────────────────────────────────────────────────────
+function selectExp(btn) {
+  document.querySelectorAll('.exp-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────
+function switchTab(name) {
+  ['recs','risks','opps'].forEach(t => {
+    document.getElementById('panel-'+t).classList.add('hidden');
+    document.getElementById('tab-'+t).classList.remove('active');
+  });
+  document.getElementById('panel-'+name).classList.remove('hidden');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ── Score ring ────────────────────────────────────────────────────
+const gradeMap = {'A+':100,'A':90,'A-':82,'B+':74,'B':64,'B-':54,'C':40};
+function animateScore(grade) {
+  const pct = gradeMap[grade] || 65;
+  const offset = 226 - (pct / 100) * 226;
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      document.getElementById('scoreRing').style.strokeDashoffset = offset;
+    }, 80);
+  });
+}
+
+// ── Submit ────────────────────────────────────────────────────────
+document.getElementById('forecastForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('forecastBtn');
+  const btnText = document.getElementById('btnText');
+  btn.disabled = true;
+  btn.style.opacity = '0.75';
+  btnText.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>AI tahlil qilmoqda...';
+
+  document.getElementById('placeholder').classList.add('hidden');
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('loadingSkeleton').classList.remove('hidden');
+
+  const payload = {
+    business_type: selectedBizType,
+    current_revenue: parseInt(document.getElementById('revenue').value) || 50_000_000,
+    employees: parseInt(document.getElementById('empInput').value) || 10,
+    region: document.querySelector('[name="region"]').value,
+  };
+
+  try {
+    const res = await fetch('/api/forecast', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    await new Promise(r => setTimeout(r, 500));
+    displayResults(data, payload.current_revenue, payload.business_type, payload.region);
+  } catch(err) {
+    document.getElementById('loadingSkeleton').classList.add('hidden');
+    document.getElementById('placeholder').classList.remove('hidden');
+    showToast("Xato yuz berdi. Qayta urinib ko'ring.", 'error');
+  }
+
+  btn.disabled = false;
+  btn.style.opacity = '1';
+  btnText.textContent = 'Qayta hisoblash';
+});
+
+function displayResults(data, currentRevenue, bizType, region) {
+  document.getElementById('loadingSkeleton').classList.add('hidden');
+  document.getElementById('results').classList.remove('hidden');
+
+  // Header
+  document.getElementById('ratingBadge').textContent = data.baho || 'B+';
+  document.getElementById('investTip').textContent = data.investitsiya_tavsiyasi || '';
+  document.getElementById('resultMeta').textContent = region + '  ·  ' + bizType;
+  animateScore(data.baho || 'B+');
+
+  // Numbers + growth %
+  document.getElementById('currentRevDisplay').textContent = formatMoney(currentRevenue);
+  document.getElementById('forecast6').textContent = formatMoney(data.prognoz_6_oy);
+  document.getElementById('forecast12').textContent = formatMoney(data.prognoz_12_oy);
+  const g6  = Math.round(((data.prognoz_6_oy  - currentRevenue) / currentRevenue) * 100);
+  const g12 = Math.round(((data.prognoz_12_oy - currentRevenue) / currentRevenue) * 100);
+  document.getElementById('growth6Badge').innerHTML  = `<i class="fas fa-arrow-trend-up text-xs"></i> +${g6}%`;
+  document.getElementById('growth12Badge').innerHTML = `<i class="fas fa-arrow-trend-up text-xs"></i> +${g12}%`;
+
+  // Tab panels
+  document.getElementById('panel-recs').innerHTML = (data.tavsiyalar||[]).map((r,i) =>
+    `<div class="flex items-start gap-3 p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/15">
+      <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">${i+1}</div>
+      <span class="text-sm text-gray-300 leading-relaxed">${r}</span>
+    </div>`).join('');
+
+  document.getElementById('panel-risks').innerHTML = (data.xavflar||[]).map(r =>
+    `<div class="flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/5 border border-rose-500/15">
+      <i class="fas fa-triangle-exclamation text-rose-400 mt-0.5 flex-shrink-0"></i>
+      <span class="text-sm text-gray-300 leading-relaxed">${r}</span>
+    </div>`).join('');
+
+  document.getElementById('panel-opps').innerHTML = (data.imkoniyatlar||[]).map(o =>
+    `<div class="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/15">
+      <i class="fas fa-star text-amber-400 mt-0.5 flex-shrink-0"></i>
+      <span class="text-sm text-gray-300 leading-relaxed">${o}</span>
+    </div>`).join('');
+
+  switchTab('recs');
+
+  // Chart
+  const lbls = ['Hozir','1-oy','2-oy','3-oy','4-oy','5-oy','6-oy','7-oy','8-oy','9-oy','10-oy','11-oy','12-oy'];
+  const start = currentRevenue, mid = data.prognoz_6_oy, end = data.prognoz_12_oy;
+  const vals = lbls.map((_,i) => {
+    if (i===0) return start;
+    if (i<=6)  return start + (mid-start)*(i/6);
+    return mid + (end-mid)*((i-6)/6);
+  });
+
+  if (forecastChartInst) forecastChartInst.destroy();
+  const ctx = document.getElementById('forecastChart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,220);
+  grad.addColorStop(0,'rgba(112,102,245,.28)');
+  grad.addColorStop(1,'rgba(112,102,245,.0)');
+
+  forecastChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: lbls,
+      datasets: [{
+        data: vals,
+        borderColor: '#7066f5',
+        backgroundColor: grad,
+        fill: true,
+        tension: 0.42,
+        pointBackgroundColor: vals.map((_,i)=> i===0||i===6||i===12 ? '#7066f5':'transparent'),
+        pointBorderColor:     vals.map((_,i)=> i===0||i===6||i===12 ? '#fff':'transparent'),
+        pointBorderWidth: 2,
+        pointRadius:      vals.map((_,i)=> i===0||i===6||i===12 ? 6:0),
+        pointHoverRadius: 7,
+        borderWidth: 2.5,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {display:false},
+        tooltip: {
+          backgroundColor:'#1f2937', titleColor:'#f9fafb', bodyColor:'#9ca3af',
+          borderColor:'#374151', borderWidth:1, padding:10,
+          callbacks: {label: c => '  ' + formatMoney(c.raw) + " so'm"}
+        }
+      },
+      scales: {
+        x: {grid:{display:false}, ticks:{color:'#6b7280',font:{size:10}}},
+        y: {grid:{color:'rgba(55,65,81,.3)'}, ticks:{color:'#6b7280',font:{size:10}, callback:v=>formatMoney(v)}}
+      }
+    }
+  });
+
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function resetForecast() {
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('placeholder').classList.remove('hidden');
+  document.getElementById('btnText').textContent = 'AI Prognoz Olish';
+  if (forecastChartInst) { forecastChartInst.destroy(); forecastChartInst = null; }
+}
+
+// Init
+updateSliderFill(50_000_000);
+</script>
+
+<style>
+.form-input {
+  @apply w-full bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-2.5 text-sm text-white
+         placeholder-gray-600 focus:outline-none focus:border-primary-500/50 focus:bg-gray-800 transition-all;
+}
+.form-select {
+  @apply w-full bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-2.5 text-sm text-gray-300
+         focus:outline-none focus:border-primary-500/50 focus:bg-gray-800 transition-all;
+}
+
+/* Custom slider */
+.revenue-slider {
+  -webkit-appearance: none;
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(to right, #7066f5 var(--fill, 1%), #374151 var(--fill, 1%));
+  outline: none;
+}
+.revenue-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg,#7066f5,#a855f7);
+  border: 2.5px solid #fff;
+  box-shadow: 0 0 10px rgba(112,102,245,.55);
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s;
+}
+.revenue-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.25);
+  box-shadow: 0 0 16px rgba(112,102,245,.7);
+}
+
+/* ── Input & Select dark fix ────────────────────────────────────── */
+.form-input, .form-select {
+  color-scheme: dark;
+  background-color: rgba(31,41,55,0.6) !important;
+}
+
+/* Hide number spin buttons */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+input[type="number"] { -moz-appearance:textfield; }
+
+/* Custom select arrow */
+.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath fill='%236b7280' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  padding-right: 36px !important;
+}
+
+/* Select option dark background */
+.form-select option,
+.form-select optgroup {
+  background-color: #1f2937;
+  color: #d1d5db;
+}
+
+/* Employee stepper input */
+#empInput { color-scheme: dark; }
+input[type="number"]#empInput::-webkit-inner-spin-button,
+input[type="number"]#empInput::-webkit-outer-spin-button { -webkit-appearance:none; }
+
+/* ── Experience buttons ───────────────────────────────────────────*/
+.exp-btn { background:rgba(55,65,81,.4); border-color:rgba(75,85,99,.5); color:#9ca3af; }
+.exp-btn:hover { background:rgba(55,65,81,.7); color:#e5e7eb; }
+.exp-btn.active { background:rgba(112,102,245,.12)!important; border-color:rgba(112,102,245,.5)!important; color:#a78bfa!important; }
+
+/* Tabs */
+.result-tab { color:#6b7280; border-bottom:2px solid transparent; }
+.result-tab:hover { color:#d1d5db; background:rgba(55,65,81,.2); }
+.result-tab.active { color:#a78bfa; border-bottom-color:#7066f5; background:rgba(112,102,245,.06); }
+
+/* Placeholder rings */
+.ph-ring {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%) scale(1);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(112,102,245,.06) 0%, transparent 70%);
+  animation: phPulse 3.5s ease-in-out infinite;
+}
+@keyframes phPulse {
+  0%,100% { opacity:.4; transform:translate(-50%,-50%) scale(1); }
+  50%      { opacity:.8; transform:translate(-50%,-50%) scale(1.06); }
+}
+</style>
+{% endblock %}

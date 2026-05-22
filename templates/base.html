@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}NexusAI — O'zbekiston Biznes Intellekti{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { inter: ['Inter', 'sans-serif'] },
+          colors: {
+            primary: { 50:'#f0f0ff', 100:'#e4e4ff', 200:'#cdceff', 300:'#b0b0ff',
+                        400:'#8f8cfc', 500:'#7066f5', 600:'#5d4aeb', 700:'#4f39d1',
+                        800:'#4030a8', 900:'#372d84' },
+            dark: { 800:'#0f0f1a', 900:'#080810' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-950 text-gray-100 font-inter antialiased">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed top-0 left-0 h-full w-64 bg-gray-900 border-r border-gray-800 z-40 transition-transform duration-300 flex flex-col">
+    <!-- Logo -->
+    <div class="p-6 border-b border-gray-800">
+      <a href="/" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center shadow-lg shadow-primary-500/30">
+          <i class="fas fa-brain text-white text-sm"></i>
+        </div>
+        <div>
+          <span class="text-lg font-bold text-white tracking-tight">NexusAI</span>
+          <p class="text-xs text-gray-500 -mt-0.5">Business Intelligence</p>
+        </div>
+      </a>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+      <p class="text-xs font-semibold text-gray-600 uppercase tracking-wider px-3 py-2">Asosiy</p>
+      <a href="/dashboard" class="nav-link {% if request.path == '/dashboard' %}active{% endif %}">
+        <i class="fas fa-chart-pie w-5"></i><span>Dashboard</span>
+      </a>
+      <a href="/ai-advisor" class="nav-link {% if request.path == '/ai-advisor' %}active{% endif %}">
+        <i class="fas fa-robot w-5"></i><span>AI Maslahatchi</span>
+        <span class="ml-auto text-xs bg-primary-500/20 text-primary-400 px-2 py-0.5 rounded-full">AI</span>
+      </a>
+      <a href="/analytics" class="nav-link {% if request.path == '/analytics' %}active{% endif %}">
+        <i class="fas fa-chart-line w-5"></i><span>Analitika</span>
+      </a>
+      <a href="/forecast" class="nav-link {% if request.path == '/forecast' %}active{% endif %}">
+        <i class="fas fa-wand-magic-sparkles w-5"></i><span>Prognoz</span>
+      </a>
+
+      <div class="pt-4">
+        <p class="text-xs font-semibold text-gray-600 uppercase tracking-wider px-3 py-2">Bozor</p>
+        <a href="#" class="nav-link opacity-60 cursor-not-allowed">
+          <i class="fas fa-store w-5"></i><span>Bozor Tahlili</span>
+          <span class="ml-auto text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">Tez</span>
+        </a>
+        <a href="#" class="nav-link opacity-60 cursor-not-allowed">
+          <i class="fas fa-users w-5"></i><span>Mijozlar CRM</span>
+          <span class="ml-auto text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">Tez</span>
+        </a>
+        <a href="#" class="nav-link opacity-60 cursor-not-allowed">
+          <i class="fas fa-file-invoice w-5"></i><span>Hisobotlar</span>
+          <span class="ml-auto text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">Tez</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- User -->
+    <div class="p-4 border-t border-gray-800">
+      {% if session.user %}
+      <div class="group relative">
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-gray-800/50 hover:bg-gray-800 transition-colors cursor-pointer">
+          <img src="{{ session.user.picture }}" alt=""
+            class="w-9 h-9 rounded-full object-cover border-2 border-primary-500/30 flex-shrink-0"
+            onerror="this.onerror=null;this.src=''" />
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-white truncate">{{ session.user.name }}</p>
+            <p class="text-xs text-gray-500 truncate">{{ session.user.email }}</p>
+          </div>
+          <a href="/logout" title="Chiqish"
+            class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:text-rose-400 hover:bg-rose-500/10 transition-all flex-shrink-0">
+            <i class="fas fa-arrow-right-from-bracket text-xs"></i>
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <a href="/login"
+        class="flex items-center gap-3 p-3 rounded-xl bg-gray-800/50 hover:bg-gray-800 transition-colors border border-gray-700/50 hover:border-primary-500/30">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-500/20 to-purple-500/20 border border-primary-500/30 flex items-center justify-center flex-shrink-0">
+          <i class="fas fa-user text-primary-400 text-sm"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-medium text-white">Kirish</p>
+          <p class="text-xs text-gray-500">Google orqali</p>
+        </div>
+        <div class="w-6 h-6 flex items-center justify-center flex-shrink-0">
+          <svg width="16" height="16" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>
+        </div>
+      </a>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="ml-64 min-h-screen flex flex-col">
+    <!-- Top bar -->
+    <header class="sticky top-0 z-30 bg-gray-950/90 backdrop-blur-md border-b border-gray-800/50 px-6 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-semibold text-white">{% block page_title %}Dashboard{% endblock %}</h1>
+        <p class="text-xs text-gray-500">{% block page_subtitle %}O'zbekiston biznes bozori{% endblock %}</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 bg-gray-800/60 rounded-xl px-4 py-2 border border-gray-700/50">
+          <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+          <span class="text-xs text-gray-400">Tizim ishlayapti</span>
+        </div>
+        <button id="bellBtn" onclick="toggleNotifications(event)" class="relative w-9 h-9 rounded-xl bg-gray-800/60 border border-gray-700/50 flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-700 transition-all">
+          <i class="fas fa-bell text-sm"></i>
+          <span id="bellBadge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary-500 text-white text-[10px] flex items-center justify-center font-bold">2</span>
+        </button>
+        <button onclick="openSettings()" class="w-9 h-9 rounded-xl bg-gray-800/60 border border-gray-700/50 flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-700 transition-all">
+          <i class="fas fa-gear text-sm"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <main class="flex-1 p-6">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Notification Panel -->
+  <div id="notifPanel" class="hidden fixed top-16 right-4 w-80 z-50">
+    <div class="card shadow-2xl border border-gray-700/60">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-white text-sm">Bildirishnomalar</h3>
+        <button onclick="markAllRead()" class="text-xs text-primary-400 hover:text-primary-300 transition-colors">Hammasini o'qish</button>
+      </div>
+      <div id="notifList" class="space-y-2 max-h-72 overflow-y-auto">
+        <div class="text-center text-gray-500 text-sm py-4"><i class="fas fa-spinner fa-spin mr-2"></i>Yuklanmoqda...</div>
+      </div>
+      <div class="mt-3 pt-3 border-t border-gray-700/50">
+        <a href="/analytics" class="text-xs text-primary-400 hover:text-primary-300 block text-center transition-colors">Barchasini ko'rish →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeSettings()"></div>
+    <div class="relative card w-full max-w-md shadow-2xl border border-gray-700/50">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gray-700/60 flex items-center justify-center">
+            <i class="fas fa-gear text-gray-300"></i>
+          </div>
+          <h2 class="font-bold text-white">Sozlamalar</h2>
+        </div>
+        <button onclick="closeSettings()" class="w-8 h-8 rounded-lg bg-gray-700/50 hover:bg-gray-700 flex items-center justify-center text-gray-400 hover:text-white transition-all">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+      <div class="space-y-5">
+        <div>
+          <label class="text-sm font-medium text-gray-400 block mb-2">Til / Язык</label>
+          <div class="flex gap-2">
+            <button onclick="selectLang(this)" class="lang-btn flex-1 py-2 rounded-xl text-sm border transition-all active">O'zbekcha</button>
+            <button onclick="selectLang(this)" class="lang-btn flex-1 py-2 rounded-xl text-sm border transition-all">Русский</button>
+            <button onclick="selectLang(this)" class="lang-btn flex-1 py-2 rounded-xl text-sm border transition-all">English</button>
+          </div>
+        </div>
+        <div>
+          <label class="text-sm font-medium text-gray-400 block mb-2">Bildirishnomalar</label>
+          <div class="space-y-2">
+            <label class="flex items-center justify-between p-3 bg-gray-800/60 rounded-xl cursor-pointer hover:bg-gray-800 transition-colors">
+              <span class="text-sm text-gray-300">Savdo yangiliklari</span>
+              <input type="checkbox" checked class="accent-violet-500 w-4 h-4">
+            </label>
+            <label class="flex items-center justify-between p-3 bg-gray-800/60 rounded-xl cursor-pointer hover:bg-gray-800 transition-colors">
+              <span class="text-sm text-gray-300">AI prognozlar</span>
+              <input type="checkbox" checked class="accent-violet-500 w-4 h-4">
+            </label>
+            <label class="flex items-center justify-between p-3 bg-gray-800/60 rounded-xl cursor-pointer hover:bg-gray-800 transition-colors">
+              <span class="text-sm text-gray-300">Xavf ogohlantirishlari</span>
+              <input type="checkbox" class="accent-violet-500 w-4 h-4">
+            </label>
+          </div>
+        </div>
+        <div>
+          <label class="text-sm font-medium text-gray-400 block mb-2">Valyuta</label>
+          <select class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-gray-300 focus:outline-none focus:border-primary-500/50" style="color-scheme:dark;appearance:none;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath fill='%236b7280' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px">
+            <option style="background:#1f2937">So'm (UZS)</option>
+            <option style="background:#1f2937">Dollar ($)</option>
+            <option style="background:#1f2937">Euro (€)</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-6 flex gap-3">
+        <button onclick="saveSettings()" class="flex-1 btn-primary py-2.5 rounded-xl text-sm font-semibold">Saqlash</button>
+        <button onclick="closeSettings()" class="flex-1 btn-secondary py-2.5 rounded-xl text-sm font-semibold">Bekor qilish</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+  // ── Notifications ──────────────────────────────────────────────────
+  let notifOpen = false;
+  async function toggleNotifications(e) {
+    e.stopPropagation();
+    notifOpen = !notifOpen;
+    const panel = document.getElementById('notifPanel');
+    panel.classList.toggle('hidden', !notifOpen);
+    if (!notifOpen) return;
+    try {
+      const res = await fetch('/api/notifications');
+      const notifs = await res.json();
+      const unread = notifs.filter(n => n.unread).length;
+      document.getElementById('notifList').innerHTML = notifs.map(n => `
+        <div class="flex items-start gap-3 p-2.5 rounded-xl ${n.unread ? 'bg-primary-500/5 border border-primary-500/10' : 'hover:bg-gray-800/40'} transition-colors cursor-pointer">
+          <div class="w-8 h-8 rounded-lg bg-${n.color}-500/10 flex items-center justify-center flex-shrink-0">
+            <i class="fas fa-${n.icon} text-${n.color}-400 text-xs"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium text-white flex items-center gap-1.5">
+              ${n.title} ${n.unread ? '<span class="w-1.5 h-1.5 rounded-full bg-primary-400 inline-block flex-shrink-0"></span>' : ''}
+            </div>
+            <div class="text-xs text-gray-500 mt-0.5">${n.desc}</div>
+          </div>
+          <span class="text-xs text-gray-600 flex-shrink-0">${n.time}</span>
+        </div>`).join('');
+      const badge = document.getElementById('bellBadge');
+      if (unread === 0) badge.classList.add('hidden'); else badge.textContent = unread;
+    } catch(e) {}
+  }
+
+  function markAllRead() {
+    document.querySelectorAll('#notifList > div').forEach(el => {
+      el.classList.remove('bg-primary-500/5','border','border-primary-500/10');
+      el.classList.add('hover:bg-gray-800/40');
+      el.querySelectorAll('.bg-primary-400').forEach(d => d.remove());
+    });
+    document.getElementById('bellBadge').classList.add('hidden');
+    showToast("Barcha bildirishnomalar o'qildi", 'success');
+  }
+
+  document.addEventListener('click', function(e) {
+    const panel = document.getElementById('notifPanel');
+    const bell = document.getElementById('bellBtn');
+    if (notifOpen && !panel.contains(e.target) && !bell.contains(e.target)) {
+      notifOpen = false; panel.classList.add('hidden');
+    }
+  });
+
+  // ── Settings ───────────────────────────────────────────────────────
+  function openSettings() {
+    document.getElementById('settingsModal').classList.remove('hidden');
+    if (notifOpen) { notifOpen = false; document.getElementById('notifPanel').classList.add('hidden'); }
+  }
+  function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
+  function saveSettings() { closeSettings(); showToast('Sozlamalar saqlandi', 'success'); }
+  function selectLang(btn) {
+    document.querySelectorAll('.lang-btn').forEach(b => {
+      b.classList.remove('bg-primary-500/10','border-primary-500/30','text-primary-400');
+      b.classList.add('bg-gray-800','border-gray-700','text-gray-400');
+    });
+    btn.classList.add('bg-primary-500/10','border-primary-500/30','text-primary-400');
+    btn.classList.remove('bg-gray-800','border-gray-700','text-gray-400');
+  }
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    if (b.classList.contains('active')) {
+      b.classList.add('bg-primary-500/10','border-primary-500/30','text-primary-400');
+    } else {
+      b.classList.add('bg-gray-800','border-gray-700','text-gray-400');
+    }
+  });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

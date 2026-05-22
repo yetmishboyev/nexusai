@@ -1,0 +1,473 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — NexusAI{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Biznesingiz holati bir nazar{% endblock %}
+
+{% block content %}
+
+{% if not has_data %}
+<!-- ── Empty state ─────────────────────────────────────────────────── -->
+<div class="flex flex-col items-center justify-center min-h-[70vh] text-center px-4">
+
+  <!-- Animated ring -->
+  <div class="relative mb-8">
+    <div class="w-32 h-32 rounded-3xl bg-gradient-to-br from-primary-500/15 to-purple-600/10 border border-primary-500/20 flex items-center justify-center shadow-xl shadow-primary-500/10">
+      <i class="fas fa-chart-pie text-primary-400 text-5xl"></i>
+    </div>
+    <div class="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
+      <i class="fas fa-plus text-amber-400 text-xs"></i>
+    </div>
+  </div>
+
+  <h2 class="text-2xl font-bold text-white mb-3">Hali ma'lumot kiritilmagan</h2>
+  <p class="text-gray-500 text-sm max-w-md leading-relaxed mb-10">
+    Biznesingiz ko'rsatkichlarini kiriting — dashboard real raqamlar, grafiklar va AI tahlillar bilan to'ladi.
+  </p>
+
+  <!-- Steps -->
+  <div class="grid grid-cols-3 gap-4 max-w-xl w-full mb-10">
+    {% for n, icon, label in [(1,'coins','Daromadni kiriting'),(2,'users','Mijozlar soni'),(3,'chart-line','Grafiklar ko\'rish')] %}
+    <div class="card text-center py-5">
+      <div class="w-10 h-10 rounded-xl bg-primary-500/10 flex items-center justify-center mx-auto mb-3">
+        <i class="fas fa-{{ icon }} text-primary-400 text-sm"></i>
+      </div>
+      <div class="w-5 h-5 rounded-full bg-primary-500/20 text-primary-400 text-xs font-bold flex items-center justify-center mx-auto mb-2">{{ n }}</div>
+      <p class="text-xs text-gray-400">{{ label }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <button onclick="openDataModal()"
+    class="btn-primary px-10 py-4 rounded-2xl font-bold text-base"
+    style="box-shadow:0 0 30px rgba(112,102,245,.35)">
+    <i class="fas fa-plus mr-2"></i> Ma'lumot kiritish
+  </button>
+</div>
+
+{% else %}
+<!-- ── Dashboard ───────────────────────────────────────────────────── -->
+
+<!-- Header action -->
+<div class="flex items-center justify-between mb-6">
+  <div class="flex items-center gap-2 text-sm text-gray-500">
+    <i class="fas fa-building text-gray-600 text-xs"></i>
+    <span>{{ biz.business_name }}</span>
+  </div>
+  <div class="flex gap-2">
+    <button onclick="openDataModal()"
+      class="text-sm text-gray-400 hover:text-white px-4 py-2 rounded-xl bg-gray-800/60 border border-gray-700/50 hover:border-gray-600 transition-all">
+      <i class="fas fa-pen text-xs mr-1.5"></i> Ma'lumotni yangilash
+    </button>
+    <button onclick="clearData()"
+      class="text-sm text-rose-400 hover:text-rose-300 px-4 py-2 rounded-xl bg-rose-500/5 border border-rose-500/20 hover:bg-rose-500/10 transition-all">
+      <i class="fas fa-trash text-xs mr-1.5"></i> Tozalash
+    </button>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+  <div class="kpi-card col-span-1">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">Oylik Daromad</span>
+      <div class="w-8 h-8 rounded-lg bg-primary-500/10 flex items-center justify-center">
+        <i class="fas fa-sack-dollar text-primary-400 text-sm"></i>
+      </div>
+    </div>
+    <div class="text-2xl font-black text-white mb-1">
+      {% if stats.total_revenue >= 1_000_000_000 %}
+        {{ "{:.1f}".format(stats.total_revenue / 1_000_000_000) }}B
+      {% else %}
+        {{ "{:,.0f}".format(stats.total_revenue / 1_000_000) }}M
+      {% endif %}
+    </div>
+    <div class="text-xs font-medium {% if stats.monthly_growth >= 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
+      <i class="fas fa-arrow-{% if stats.monthly_growth >= 0 %}up{% else %}down{% endif %} text-xs"></i>
+      {{ stats.monthly_growth }}% oylik
+    </div>
+  </div>
+
+  <div class="kpi-card col-span-1">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">Mijozlar</span>
+      <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+        <i class="fas fa-users text-emerald-400 text-sm"></i>
+      </div>
+    </div>
+    <div class="text-2xl font-black text-white mb-1">{{ "{:,}".format(stats.active_clients) }}</div>
+    <div class="text-xs text-emerald-400 font-medium"><i class="fas fa-user text-xs"></i> Faol mijoz</div>
+  </div>
+
+  <div class="kpi-card col-span-1">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">AI So'rovlar</span>
+      <div class="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
+        <i class="fas fa-robot text-purple-400 text-sm"></i>
+      </div>
+    </div>
+    <div class="text-2xl font-black text-white mb-1">{{ stats.ai_queries }}</div>
+    <div class="text-xs text-purple-400 font-medium"><i class="fas fa-brain text-xs"></i> Jami so'rov</div>
+  </div>
+
+  <div class="kpi-card col-span-1">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">AI Aniqligi</span>
+      <div class="w-8 h-8 rounded-lg bg-cyan-500/10 flex items-center justify-center">
+        <i class="fas fa-bullseye text-cyan-400 text-sm"></i>
+      </div>
+    </div>
+    <div class="text-2xl font-black text-white mb-1">{{ stats.forecast_accuracy }}%</div>
+    <div class="text-xs text-cyan-400 font-medium"><i class="fas fa-chart-line text-xs"></i> Prognoz</div>
+  </div>
+
+  <div class="kpi-card col-span-1">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">Bozor Bali</span>
+      <div class="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
+        <i class="fas fa-star text-amber-400 text-sm"></i>
+      </div>
+    </div>
+    <div class="text-2xl font-black text-white mb-1">{{ stats.market_score }}</div>
+    <div class="text-xs text-amber-400 font-medium"><i class="fas fa-award text-xs"></i> /100</div>
+  </div>
+
+  <div class="kpi-card col-span-1">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">O'sish Holati</span>
+      <div class="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center">
+        <i class="fas fa-rocket text-rose-400 text-sm"></i>
+      </div>
+    </div>
+    <div class="text-2xl font-black text-white mb-1">{{ stats.growth_grade }}</div>
+    <div class="text-xs text-rose-400 font-medium">
+      <i class="fas fa-fire text-xs"></i>
+      {% if stats.monthly_growth > 20 %}Ajoyib{% elif stats.monthly_growth > 10 %}Yaxshi{% elif stats.monthly_growth > 0 %}O'sayapti{% else %}Tekshiring{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div class="grid lg:grid-cols-3 gap-6 mb-6">
+  <div class="lg:col-span-2 card">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="font-bold text-white">Daromad va Xarajatlar</h3>
+        <p class="text-xs text-gray-500 mt-0.5">Yillik ko'rsatkich (so'm)</p>
+      </div>
+      <div class="flex gap-2">
+        <span class="flex items-center gap-1.5 text-xs text-primary-400"><span class="w-3 h-0.5 rounded bg-primary-400 inline-block"></span>Daromad</span>
+        <span class="flex items-center gap-1.5 text-xs text-gray-500 ml-2"><span class="w-3 h-0.5 rounded bg-gray-600 inline-block"></span>Xarajat</span>
+      </div>
+    </div>
+    <canvas id="revenueChart" height="220"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="mb-6">
+      <h3 class="font-bold text-white">Bozor Segmentlari</h3>
+      <p class="text-xs text-gray-500 mt-0.5">Soha bo'yicha taqsimot</p>
+    </div>
+    <canvas id="segmentChart" height="200"></canvas>
+    <div class="mt-4 space-y-2">
+      {% for s in segments %}
+      <div class="flex items-center justify-between text-xs">
+        <div class="flex items-center gap-2">
+          <div class="w-2.5 h-2.5 rounded-sm" style="background-color: {{ s.color }}"></div>
+          <span class="text-gray-400">{{ s.name }}</span>
+        </div>
+        <span class="text-white font-semibold">{{ s.value }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Bottom row -->
+<div class="grid lg:grid-cols-2 gap-6">
+  <div class="card">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-bold text-white">So'nggi Faoliyat</h3>
+      <a href="/analytics" class="text-xs text-primary-400 hover:text-primary-300 transition-colors">Hammasini ko'rish</a>
+    </div>
+    <div class="space-y-3">
+      {% set activities = [
+        ('robot',                'purple',  'AI prognoz yangilandi',     '6 oylik savdo prognozi',           '2 daqiqa oldin'),
+        ('chart-line',           'emerald', 'Savdo o\'sishi aniqlandi',  '+' ~ stats.monthly_growth|string ~ '% o\'tgan oyga',  '15 daqiqa oldin'),
+        ('users',                'blue',    'Mijozlar statistikasi',     stats.active_clients|string ~ ' ta faol mijoz',         '1 soat oldin'),
+        ('triangle-exclamation', 'amber',   'Bozor tahlili yangilandi',  'AI tomonidan',                     '3 soat oldin'),
+        ('file-chart-column',    'primary', 'Dashboard yangilandi',      biz.business_name,                  'Hozirgina'),
+      ] %}
+      {% for icon, color, title, desc, time in activities %}
+      <div class="flex items-start gap-3 p-3 rounded-xl hover:bg-gray-800/50 transition-colors cursor-pointer">
+        <div class="w-8 h-8 rounded-lg bg-{{ color }}-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <i class="fas fa-{{ icon }} text-{{ color }}-400 text-xs"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium text-white">{{ title }}</div>
+          <div class="text-xs text-gray-500 mt-0.5">{{ desc }}</div>
+        </div>
+        <div class="text-xs text-gray-600 flex-shrink-0">{{ time }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card flex flex-col">
+    <div class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-primary-500/20 flex items-center justify-center">
+          <i class="fas fa-robot text-primary-400 text-sm"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-white">AI Maslahatchi</h3>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <div class="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
+            <span class="text-xs text-gray-500">Faol</span>
+          </div>
+        </div>
+      </div>
+      <a href="/ai-advisor" class="text-xs bg-primary-500/10 text-primary-400 hover:bg-primary-500/20 px-3 py-1.5 rounded-lg transition-colors font-medium">To'liq chat</a>
+    </div>
+    <div id="quickMessages" class="flex-1 space-y-3 overflow-y-auto mb-4 min-h-[180px] max-h-[240px]">
+      <div class="flex gap-2">
+        <div class="w-7 h-7 rounded-lg bg-primary-500/20 flex items-center justify-center flex-shrink-0">
+          <i class="fas fa-robot text-primary-400 text-xs"></i>
+        </div>
+        <div class="bg-gray-800/60 rounded-xl rounded-tl-sm px-4 py-2.5 text-sm text-gray-300 max-w-xs">
+          Salom! Men sizning biznes maslahatchiingizman. Bugun qanday yordam bera olaman?
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <input id="quickInput" type="text" placeholder="Savol bering..."
+        class="flex-1 bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-primary-500/50 focus:bg-gray-800" />
+      <button onclick="quickChat()"
+        class="w-10 h-10 rounded-xl bg-primary-500 hover:bg-primary-400 flex items-center justify-center flex-shrink-0 transition-colors">
+        <i class="fas fa-paper-plane text-white text-sm"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const chartData   = {{ chart    | tojson }};
+const segmentData = {{ segments | tojson }};
+</script>
+{% endif %}
+
+<!-- ── Data input modal (har doim mavjud) ─────────────────────────── -->
+<div id="dataModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeDataModal()"></div>
+  <div class="relative card w-full max-w-md shadow-2xl border border-gray-700/50 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-primary-500/20 flex items-center justify-center">
+          <i class="fas fa-chart-pie text-primary-400"></i>
+        </div>
+        <div>
+          <h2 class="font-bold text-white">Biznes Ma'lumotlari</h2>
+          <p class="text-xs text-gray-500">Dashboard real raqamlarga asoslanadi</p>
+        </div>
+      </div>
+      <button onclick="closeDataModal()" class="w-8 h-8 rounded-lg bg-gray-700/50 hover:bg-gray-700 flex items-center justify-center text-gray-400 hover:text-white transition-all">
+        <i class="fas fa-times text-sm"></i>
+      </button>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <label class="text-xs font-medium text-gray-400 block mb-2">Biznes nomi</label>
+        <input type="text" id="d_name" placeholder="Masalan: Saidov Store"
+          class="w-full bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-primary-500/50 transition-all"
+          style="color-scheme:dark"
+          value="{{ biz.business_name if has_data else '' }}" />
+      </div>
+
+      <div>
+        <label class="text-xs font-medium text-gray-400 block mb-2">
+          Joriy oylik daromad <span class="text-gray-600">(so'm)</span>
+        </label>
+        <div class="relative">
+          <input type="number" id="d_rev" placeholder="50 000 000" min="0"
+            class="w-full bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-2.5 pr-14 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-primary-500/50 transition-all"
+            style="color-scheme:dark"
+            value="{{ biz.monthly_revenue if has_data else '' }}"
+            oninput="updateRevLabel(this.value,'d_rev_lbl')" />
+          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-medium" id="d_rev_lbl"></span>
+        </div>
+      </div>
+
+      <div>
+        <label class="text-xs font-medium text-gray-400 block mb-2">
+          O'tgan oylik daromad <span class="text-gray-600">(o'sish hisoblash uchun)</span>
+        </label>
+        <div class="relative">
+          <input type="number" id="d_prev" placeholder="42 000 000" min="0"
+            class="w-full bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-2.5 pr-14 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-primary-500/50 transition-all"
+            style="color-scheme:dark"
+            value="{{ biz.prev_revenue if has_data else '' }}"
+            oninput="updateRevLabel(this.value,'d_prev_lbl')" />
+          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-medium" id="d_prev_lbl"></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-medium text-gray-400 block mb-2">Faol mijozlar soni</label>
+          <input type="number" id="d_clients" placeholder="150" min="0"
+            class="w-full bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-primary-500/50 transition-all"
+            style="color-scheme:dark"
+            value="{{ biz.clients if has_data else '' }}" />
+        </div>
+        <div>
+          <label class="text-xs font-medium text-gray-400 block mb-2">Xarajatlar (%)</label>
+          <div class="relative">
+            <input type="number" id="d_exp" placeholder="60" min="0" max="100"
+              class="w-full bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-2.5 pr-8 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-primary-500/50 transition-all"
+              style="color-scheme:dark"
+              value="{{ biz.expenses_pct if has_data else '60' }}" />
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">%</span>
+          </div>
+          <p class="text-xs text-gray-600 mt-1">Daromadning necha %</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 flex gap-3">
+      <button onclick="saveData()" class="flex-1 btn-primary py-3 rounded-xl text-sm font-semibold">
+        <i class="fas fa-check mr-2 text-xs"></i> Saqlash
+      </button>
+      <button onclick="closeDataModal()" class="flex-1 btn-secondary py-3 rounded-xl text-sm font-semibold">
+        Bekor qilish
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Revenue label helper ───────────────────────────────────────────
+function fmtM(n) {
+  const v = parseInt(n) || 0;
+  if (v >= 1e9) return (v/1e9).toFixed(1)+'B';
+  if (v >= 1e6) return (v/1e6).toFixed(0)+'M';
+  if (v >= 1e3) return (v/1e3).toFixed(0)+'K';
+  return v ? v+'' : '';
+}
+function updateRevLabel(val, id) {
+  document.getElementById(id).textContent = fmtM(val);
+}
+// init labels if editing
+['d_rev','d_prev'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el?.value) updateRevLabel(el.value, id+'_lbl');
+});
+
+// ── Modal ─────────────────────────────────────────────────────────
+function openDataModal()  { document.getElementById('dataModal').classList.remove('hidden'); }
+function closeDataModal() { document.getElementById('dataModal').classList.add('hidden'); }
+
+async function saveData() {
+  const name    = document.getElementById('d_name').value.trim();
+  const rev     = parseInt(document.getElementById('d_rev').value)     || 0;
+  const prev    = parseInt(document.getElementById('d_prev').value)    || 0;
+  const clients = parseInt(document.getElementById('d_clients').value) || 0;
+  const exp     = parseInt(document.getElementById('d_exp').value)     || 60;
+
+  if (!rev || !clients) {
+    showToast("Daromad va mijozlar sonini kiriting", 'error');
+    return;
+  }
+
+  const res = await fetch('/api/save-biz-data', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ business_name: name || 'Mening biznesim',
+                           monthly_revenue: rev, prev_revenue: prev,
+                           clients, expenses_pct: exp })
+  });
+  if ((await res.json()).ok) {
+    showToast("Ma'lumotlar saqlandi!", 'success');
+    setTimeout(() => location.reload(), 700);
+  }
+}
+
+async function clearData() {
+  if (!confirm("Dashboard ma'lumotlarini o'chirishni xohlaysizmi?")) return;
+  await fetch('/api/clear-biz-data', { method: 'POST' });
+  location.reload();
+}
+
+{% if has_data %}
+// ── Charts ────────────────────────────────────────────────────────
+const rCtx = document.getElementById('revenueChart').getContext('2d');
+new Chart(rCtx, {
+  type: 'line',
+  data: {
+    labels: chartData.months,
+    datasets: [
+      { label:'Daromad', data:chartData.revenue,
+        borderColor:'#7066f5', backgroundColor:'rgba(112,102,245,0.08)',
+        fill:true, tension:0.4, pointBackgroundColor:'#7066f5',
+        pointRadius:4, pointHoverRadius:6, borderWidth:2.5 },
+      { label:'Xarajat', data:chartData.expenses,
+        borderColor:'#374151', backgroundColor:'rgba(55,65,81,0.05)',
+        fill:true, tension:0.4, pointBackgroundColor:'#374151',
+        pointRadius:3, pointHoverRadius:5, borderWidth:2, borderDash:[4,4] }
+    ]
+  },
+  options: {
+    responsive:true,
+    plugins:{ legend:{display:false},
+      tooltip:{ mode:'index', intersect:false, backgroundColor:'#1f2937',
+        titleColor:'#f9fafb', bodyColor:'#9ca3af', borderColor:'#374151', borderWidth:1,
+        callbacks:{label: c => ' '+(c.raw/1_000_000).toFixed(1)+"M so'm"} }},
+    scales:{
+      x:{ grid:{color:'rgba(55,65,81,0.3)'}, ticks:{color:'#6b7280',font:{size:11}} },
+      y:{ grid:{color:'rgba(55,65,81,0.3)'}, ticks:{color:'#6b7280',font:{size:11},
+          callback:v=>(v/1_000_000).toFixed(0)+'M'} }
+    }
+  }
+});
+
+const sCtx = document.getElementById('segmentChart').getContext('2d');
+new Chart(sCtx, {
+  type:'doughnut',
+  data:{ labels:segmentData.map(s=>s.name),
+    datasets:[{ data:segmentData.map(s=>s.value),
+      backgroundColor:segmentData.map(s=>s.color),
+      borderColor:'#111827', borderWidth:3, hoverOffset:6 }] },
+  options:{ cutout:'65%',
+    plugins:{ legend:{display:false},
+      tooltip:{backgroundColor:'#1f2937',titleColor:'#f9fafb',
+               bodyColor:'#9ca3af',borderColor:'#374151',borderWidth:1} } }
+});
+
+// ── Quick chat ────────────────────────────────────────────────────
+const quickHistory = [];
+async function quickChat() {
+  const input = document.getElementById('quickInput');
+  const msg = input.value.trim(); if (!msg) return;
+  input.value = '';
+  const msgs = document.getElementById('quickMessages');
+  msgs.innerHTML += `<div class="flex justify-end gap-2"><div class="bg-primary-500/20 rounded-xl rounded-tr-sm px-4 py-2.5 text-sm text-white max-w-xs">${msg}</div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+  const tid = 'think-'+Date.now();
+  msgs.innerHTML += `<div id="${tid}" class="flex gap-2"><div class="w-7 h-7 rounded-lg bg-primary-500/20 flex items-center justify-center flex-shrink-0"><i class="fas fa-robot text-primary-400 text-xs"></i></div><div class="bg-gray-800/60 rounded-xl rounded-tl-sm px-4 py-2.5 text-sm text-gray-400 italic">Javob yozilmoqda...</div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+  quickHistory.push({role:'user', content:msg});
+  const res = await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:msg,history:quickHistory.slice(-6)})});
+  const data = await res.json();
+  quickHistory.push({role:'assistant',content:data.response});
+  document.getElementById(tid)?.remove();
+  const short = data.response.length>200 ? data.response.substring(0,200)+'...' : data.response;
+  msgs.innerHTML += `<div class="flex gap-2"><div class="w-7 h-7 rounded-lg bg-primary-500/20 flex items-center justify-center flex-shrink-0"><i class="fas fa-robot text-primary-400 text-xs"></i></div><div class="bg-gray-800/60 rounded-xl rounded-tl-sm px-4 py-2.5 text-sm text-gray-300 max-w-xs">${short}</div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+}
+document.getElementById('quickInput').addEventListener('keydown', e => { if(e.key==='Enter') quickChat(); });
+{% endif %}
+</script>
+{% endblock %}
