@@ -1,13 +1,13 @@
 # NexusAI — O'zbekiston AI Biznes Platformasi
 
-> Flask va Anthropic Claude API asosida qurilgan aqlli biznes analitika va maslahat platformasi.
+> API asosida qurilgan aqlli biznes analitika va maslahat platformasi.
 
 ---
 
 ## Xususiyatlar
 
 - **Dashboard** — real biznes ma'lumotlari asosida KPI kartalar, daromad grafigi, bozor segmentlari
-- **AI Maslahatchi** — Claude AI bilan O'zbek/Rus tilida biznes maslahat chati
+- **AI Maslahatchi** — O'zbek/Rus tilida biznes maslahat chati
 - **Moliyaviy Prognoz** — 6 va 12 oylik daromad prognozu, tavsiyalar, xavflar tahlili
 - **Analitika** — davr bo'yicha savdo tahlili, CSV eksport, AI strategik tahlil
 - **Demo Login** — Gmail manzil orqali kirish
